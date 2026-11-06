@@ -1,8 +1,7 @@
--- Create Database
+
 CREATE DATABASE IF NOT EXISTS resource_packing_db;
 USE resource_packing_db;
 
--- 1. Virtual Node Table (Managed by E2 & E4)
 CREATE TABLE node (
     node_id VARCHAR(50) PRIMARY KEY,
     rack_id VARCHAR(50) NOT NULL,
@@ -14,7 +13,6 @@ CREATE TABLE node (
     status VARCHAR(20) DEFAULT 'ACTIVE'
 );
 
--- 2. Workload Manifest Table (Managed by E1 & E4)
 CREATE TABLE workload (
     workload_id VARCHAR(50) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -24,7 +22,6 @@ CREATE TABLE workload (
     status VARCHAR(20) DEFAULT 'PENDING'
 );
 
--- 3. Allocation Record Table (Immutable Ledger)
 CREATE TABLE allocation (
     alloc_id INT AUTO_INCREMENT PRIMARY KEY,
     workload_id VARCHAR(50) NOT NULL,
@@ -34,7 +31,6 @@ CREATE TABLE allocation (
     FOREIGN KEY (node_id) REFERENCES node(node_id) ON DELETE CASCADE
 );
 
--- 4. IPC Dependency Link Table (Managed by E3)
 CREATE TABLE ipc_link (
     link_id INT AUTO_INCREMENT PRIMARY KEY,
     workload_a VARCHAR(50) NOT NULL,
@@ -43,7 +39,6 @@ CREATE TABLE ipc_link (
     FOREIGN KEY (workload_b) REFERENCES workload(workload_id)
 );
 
--- 5. Transaction Log Table (Audit History)
 CREATE TABLE txn_log (
     log_id INT AUTO_INCREMENT PRIMARY KEY,
     alloc_id INT,

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resource Packing & Allocation Engine</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- 1. Header -->
+  <h2>Resource Packing &amp; Allocation Engine</h2>
+  <p class="subtitle">Mini Project Lab Interface</p>
+  <hr>
+
+  <!-- 2. Workload Input Form -->
+  <fieldset>
+    <legend>Workload Input Form</legend>
+    <form id="workloadForm">
+      
+      <div class="form-row">
+        <label for="wl_id">Workload ID:</label>
+        <input type="text" id="wl_id" name="wl_id" value="wl_101" required>
+      </div>
+
+      <div class="form-row">
+        <label for="cpu_req">Requested CPU Cores:</label>
+        <input type="number" id="cpu_req" name="cpu_req" value="4" min="1" max="32" step="1" required>
+      </div>
+
+      <div class="form-row">
+        <label for="ram_req">Requested RAM (GB):</label>
+        <input type="number" id="ram_req" name="ram_req" value="16" min="1" max="64" step="1" required>
+      </div>
+
+      <div class="form-row">
+        <label for="ipc_tag">IPC Tag:</label>
+        <select id="ipc_tag" name="ipc_tag">
+          <option value="None">None</option>
+          <option value="Rack A">Rack A</option>
+          <option value="Rack B">Rack B</option>
+        </select>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <button type="submit">Run Allocation</button>
+        <button type="button" id="btnReset">Reset Cluster</button>
+      </div>
+
+    </form>
+  </fieldset>
+
+  <!-- 3. Node Status (Standard Table) -->
+  <h3>Cluster Node Status</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Node ID</th>
+        <th>Rack Tag</th>
+        <th>CPU Usage</th>
+        <th>RAM Usage</th>
+        <th>Allocated Workloads</th>
+      </tr>
+    </thead>
+    <tbody id="nodeTableBody">
+      <!-- Populated dynamically by app.js -->
+    </tbody>
+  </table>
+
+  <!-- 4. Output Log -->
+  <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+    <h3 style="margin: 0;">Execution Log</h3>
+    <button type="button" id="btnClearLog" style="font-size: 12px; padding: 2px 8px;">Clear Log</button>
+  </div>
+  <pre id="logBox"></pre>
+
+  <script src="app.js"></script>
+</body>
+</html>

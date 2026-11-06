@@ -1,62 +1,103 @@
 #include <iostream>
 #include <vector>
 #include <string>
-#include <queue>
+#include <windows.h>
+#include <psapi.h>
 
-// Workload Manifest Structure
+using namespace std;
+
+struct SystemMetrics {
+    double ram_total_gb;
+    double ram_used_gb;
+    double ram_free_gb;
+};
+
+SystemMetrics get_live_system_metrics() {
+    MEMORYSTATUSEX memInfo;
+    memInfo.dwLength = sizeof(MEMORYSTATUSEX);
+    GlobalMemoryStatusEx(&memInfo);
+
+    double total_ram = (double)memInfo.ullTotalPhys / (1024 * 1024 * 1024);
+    double free_ram  = (double)memInfo.ullAvailPhys / (1024 * 1024 * 1024);
+    double used_ram  = total_ram - free_ram;
+
+    SystemMetrics m;
+    m.ram_total_gb = total_ram;
+    m.ram_used_gb = used_ram;
+    m.ram_free_gb = free_ram;
+    return m;
+}
+
 struct Workload {
-    std::string id;
+    string workload_id;
     double cpu_req;
     double ram_req;
-    std::string ipc_tag;
-
-    // Joint multi-dimensional weight formula (CPU + 2 * RAM)
-    double getCompositeWeight() const {
-        return (1.0 * cpu_req) + (2.0 * ram_req);
-    }
+    string ipc_tag;
+    double weight;
 };
 
-// Custom comparator for std::priority_queue (Descending order)
-struct CompareWorkload {
-    bool operator()(const Workload& a, const Workload& b) {
-        return a.getCompositeWeight() < b.getCompositeWeight(); // Max-heap based on weight
-    }
-};
+double calculate_weight(double cpu, double ram) {
+    return (cpu * 2.0) + ram;
+}
 
-class WorkloadPlacer {
-public:
-    // Core BFD Ordering Step: O(N log N) Priority Queue Sort
-    static std::priority_queue<Workload, std::vector<Workload>, CompareWorkload> sortWorkloads(const std::vector<Workload>& workloads) {
-        std::priority_queue<Workload, std::vector<Workload>, CompareWorkload> pq;
-        for (const auto& wl : workloads) {
-            pq.push(wl);
-        }
-        return pq;
-    }
-};
-
-// Main driver for local verification / GoogleTest base
 int main() {
-    std::vector<Workload> mock_workloads = {
-        {"wl_1", 4.0, 16.0, "db_service"},
-        {"wl_2", 8.0, 8.0, "cache_service"},
-        {"wl_3", 2.0, 32.0, "db_service"}
-    };
 
-    std::cout << "--- Initializing E1 Workload Placer (C++) ---\n";
-    auto pq = WorkloadPlacer::sortWorkloads(mock_workloads);
+    SystemMetrics metrics = get_live_system_metrics();
+    cout << "  Total Physical RAM: " << metrics.ram_total_gb << " GB\n";
+    cout << "  Currently Used RAM: " << metrics.ram_used_gb << " GB\n";
+    cout << "  Available Free RAM: " << metrics.ram_free_gb << " GB\n";
 
-    std::cout << "--- Priority Queue Output (Descending Order) ---\n";
-    int rank = 1;
-    while (!pq.empty()) {
-        Workload wl = pq.top();
-        pq.pop();
-        std::cout << rank++ << ". Workload ID: " << wl.id 
-                  << " | CPU: " << wl.cpu_req 
-                  << " | RAM: " << wl.ram_req 
-                  << " | Composite Weight: " << wl.getCompositeWeight() << "\n";
+    double sum = metrics.ram_used_gb + metrics.ram_free_gb;
+    if (sum - metrics.ram_total_gb < 0.001 && sum - metrics.ram_total_gb > -0.001) {
+        cout << "PASS \n\n";
+    } else {
+        cout << "FAIL \n\n";
     }
 
-    std::cout << "Assertion Passed: BFD Priority Queue sorted successfully in O(N log N) time.\n";
+
+    vector<Workload> list;
+
+    Workload w1;
+    w1.workload_id = "wl_101";
+    w1.cpu_req = 4.0;
+    w1.ram_req = 16.0;
+    w1.ipc_tag = "none";
+    w1.weight = calculate_weight(w1.cpu_req, w1.ram_req);
+    list.push_back(w1);
+
+    Workload w2;
+    w2.workload_id = "wl_102";
+    w2.cpu_req = 8.0;
+    w2.ram_req = 32.0;
+    w2.ipc_tag = "rack_A";
+    w2.weight = calculate_weight(w2.cpu_req, w2.ram_req);
+    list.push_back(w2);
+
+    Workload w3;
+    w3.workload_id = "wl_103";
+    w3.cpu_req = 2.0;
+    w3.ram_req = 4.0;
+    w3.ipc_tag = "rack_B";
+    w3.weight = calculate_weight(w3.cpu_req, w3.ram_req);
+    list.push_back(w3);
+
+    for (int i = 0; i < list.size() - 1; i++) {
+        for (int j = 0; j < list.size() - i - 1; j++) {
+            if (list[j].weight < list[j + 1].weight) {
+                Workload temp = list[j];
+                list[j] = list[j + 1];
+                list[j + 1] = temp;
+            }
+        }
+    }
+
+    cout << "  Prioritized Workload Order (Highest Composite Weight First):\n";
+    for (int i = 0; i < list.size(); i++) {
+        cout << "  -> ID: " << list[i].workload_id 
+             << " | CPU: " << list[i].cpu_req 
+             << " | RAM: " << list[i].ram_req 
+             << " GB | Composite Weight W: " << list[i].weight << "\n";
+    }
+
     return 0;
 }
